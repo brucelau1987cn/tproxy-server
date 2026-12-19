@@ -137,7 +137,7 @@ class KeyStore:
         with self.lock,self.db() as db,db:
             self.publish(db)
             members=[('default','原有接入',1,0),*db.execute('SELECT * FROM members ORDER BY id')]
-            sources={port:self.sample(port) for port in (8081,8083)}
+            sources={port:self.sample(port) for port in (int(os.environ.get('TGMON_DIRECT_ADMIN_PORT','8086')), int(os.environ.get('TGMON_CDN_ADMIN_PORT','8088')))}
             items=[]
             for key,name,enabled,created in members:
                 totals=[0,0];counts=[];synced=True

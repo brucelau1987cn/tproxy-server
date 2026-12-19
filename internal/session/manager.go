@@ -75,6 +75,7 @@ type Manager struct {
 	capabilityPrefixes map[uint64]struct{}
 
 	mu                   sync.Mutex
+	access               map[string]*profileAccess
 	bootstraps           map[[sha256.Size]byte]*bootstrap
 	bootstrapsPerIP      map[string]int
 	sessions             map[[sha256.Size]byte]*Session
@@ -113,6 +114,7 @@ func NewManager(value config.Config, tokenKey [sha256.Size]byte) *Manager {
 	}
 	result := &Manager{
 		config:              value,
+		access:              make(map[string]*profileAccess, len(value.Profiles)),
 		tokenKey:            tokenKey,
 		tokenFilter:         newTokenFilter(tokenKey),
 		capabilityPrefixes:  make(map[uint64]struct{}, len(value.Profiles)),
@@ -131,6 +133,11 @@ func NewManager(value config.Config, tokenKey [sha256.Size]byte) *Manager {
 	}
 	for i := range value.Profiles {
 		result.capabilityPrefixes[capabilityPrefix(value.Profiles[i].Capability[:])] = struct{}{}
+		name := value.Profiles[i].Name
+		result.access[name] = &profileAccess{enabled: value.AccessFile == nil || name == "default"}
+	}
+	if value.AccessFile != nil {
+		result.applyAccess(readAccessFile(*value.AccessFile))
 	}
 	go result.cleanupLoop()
 	return result
@@ -178,6 +185,9 @@ func (m *Manager) IssueBootstrap(profile *config.Profile, clientIP string) (stri
 	if m.closed {
 		return "", ErrClosed
 	}
+	if state := m.access[profile.Name]; state == nil || !state.enabled {
+		return "", ErrAuthentication
+	}
 	m.removeExpiredBootstrapsLocked(now)
 	if (m.config.Limits.MaxBootstrapsPerIP != 0 &&
 		m.bootstrapsPerIP[clientIP] >= m.config.Limits.MaxBootstrapsPerIP) || !allowRateLocked(
@@ -216,7 +226,7 @@ func (m *Manager) Create(token, clientIP string, body []byte) (CreateResult, err
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	entry := m.bootstraps[tokenHash]
-	if entry == nil || now.After(entry.expires) {
+	if entry == nil || !m.access[entry.profile.Name].enabled || now.After(entry.expires) {
 		return CreateResult{}, ErrAuthentication
 	}
 	if entry.used {
@@ -257,6 +267,7 @@ func (m *Manager) Create(token, clientIP string, body []byte) (CreateResult, err
 	limits := m.config.Limits
 	limits.MaxStreamsPerSession = profileLimits.MaxStreamsPerSession
 	limits.MaxPendingPerSession = profileLimits.MaxPendingPerSession
+	access := m.access[entry.profile.Name]
 	created := newSession(sessionOptions{
 		profile:       entry.profile,
 		clientIP:      clientIP,
@@ -273,8 +284,8 @@ func (m *Manager) Create(token, clientIP string, body []byte) (CreateResult, err
 			m.streamsRejected.Add(1)
 			m.limitHits.Add(1)
 		},
-		onUp:   func(count int) { m.bytesUp.Add(uint64(count)) },
-		onDown: func(count int) { m.bytesDown.Add(uint64(count)) },
+		onUp:   func(count int) { m.bytesUp.Add(uint64(count)); access.up.Add(uint64(count)) },
+		onDown: func(count int) { m.bytesDown.Add(uint64(count)); access.down.Add(uint64(count)) },
 	})
 	m.sessions[sessionHash] = created
 	m.sessionsPerIP[clientIP]++
@@ -385,31 +396,34 @@ func (m *Manager) Shutdown() {
 	<-m.done
 }
 
+func (m *Manager) removeSessionLocked(hash [sha256.Size]byte, value *Session) {
+	delete(m.sessions, hash)
+	if len(m.closedTokens) >= m.config.Limits.MaxSessionsGlobal*16 {
+		var oldestHash [sha256.Size]byte
+		var oldest time.Time
+		for candidate, expires := range m.closedTokens {
+			if oldest.IsZero() || expires.Before(oldest) {
+				oldestHash, oldest = candidate, expires
+			}
+		}
+		delete(m.closedTokens, oldestHash)
+	}
+	m.closedTokens[hash] = time.Now().Add(m.config.Timeouts.BootstrapLifetime.Value())
+	m.sessionsPerIP[value.clientIP]--
+	if m.sessionsPerIP[value.clientIP] == 0 {
+		delete(m.sessionsPerIP, value.clientIP)
+	}
+	m.sessionsPerProfile[value.profile.Name]--
+	if m.sessionsPerProfile[value.profile.Name] == 0 {
+		delete(m.sessionsPerProfile, value.profile.Name)
+	}
+}
+
 func (m *Manager) sessionFinished(value *Session) {
 	m.mu.Lock()
 	for hash, current := range m.sessions {
 		if current == value {
-			delete(m.sessions, hash)
-			if len(m.closedTokens) >= m.config.Limits.MaxSessionsGlobal*16 {
-				var oldestHash [sha256.Size]byte
-				var oldest time.Time
-				for candidate, expires := range m.closedTokens {
-					if oldest.IsZero() || expires.Before(oldest) {
-						oldestHash = candidate
-						oldest = expires
-					}
-				}
-				delete(m.closedTokens, oldestHash)
-			}
-			m.closedTokens[hash] = time.Now().Add(m.config.Timeouts.BootstrapLifetime.Value())
-			m.sessionsPerIP[value.clientIP]--
-			if m.sessionsPerIP[value.clientIP] == 0 {
-				delete(m.sessionsPerIP, value.clientIP)
-			}
-			m.sessionsPerProfile[value.profile.Name]--
-			if m.sessionsPerProfile[value.profile.Name] == 0 {
-				delete(m.sessionsPerProfile, value.profile.Name)
-			}
+			m.removeSessionLocked(hash, value)
 			break
 		}
 	}
@@ -427,7 +441,7 @@ func (m *Manager) acquireStream(profile *config.Profile) bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	limits := profile.Limits
-	if m.closed ||
+	if m.closed || m.access[profile.Name] == nil || !m.access[profile.Name].enabled ||
 		m.streamsLive >= m.config.Limits.MaxStreamsGlobal ||
 		m.backendDialsInFlight >= m.config.Limits.MaxBackendDialsInFlight ||
 		m.streamsPerProfile[profile.Name] >= limits.MaxStreams ||
@@ -621,6 +635,12 @@ func takeRate(
 }
 
 func (m *Manager) cleanupLoop() {
+	var accessTicks <-chan time.Time
+	if m.config.AccessFile != nil {
+		poll := time.NewTicker(250 * time.Millisecond)
+		defer poll.Stop()
+		accessTicks = poll.C
+	}
 	ticker := time.NewTicker(30 * time.Second)
 	defer func() {
 		ticker.Stop()
@@ -628,6 +648,8 @@ func (m *Manager) cleanupLoop() {
 	}()
 	for {
 		select {
+		case <-accessTicks:
+			m.applyAccess(readAccessFile(*m.config.AccessFile))
 		case <-ticker.C:
 			now := time.Now()
 			m.mu.Lock()
