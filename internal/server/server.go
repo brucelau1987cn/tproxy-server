@@ -137,6 +137,7 @@ func (s *Server) AdminHandler() http.Handler {
 	mux.HandleFunc("/readyz", s.serveReady)
 	mux.HandleFunc("/metrics", s.serveMetrics)
 	mux.HandleFunc("/connections", s.serveConnections)
+	mux.HandleFunc("/access-usage", s.serveAccessUsage)
 	if s.config.EnablePprof {
 		mux.HandleFunc("/debug/pprof/", pprof.Index)
 		mux.HandleFunc("/debug/pprof/cmdline", pprof.Cmdline)
@@ -723,7 +724,12 @@ func (s *Server) serveReady(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
+	seen := make(map[string]bool, len(s.config.Profiles))
 	for _, profile := range s.config.Profiles {
+		if seen[profile.Backend] {
+			continue
+		}
+		seen[profile.Backend] = true
 		connection, err := net.DialTimeout("tcp", profile.Backend, s.config.Timeouts.BackendDial.Value())
 		if err != nil {
 			http.Error(w, "backend unavailable", http.StatusServiceUnavailable)

@@ -5,8 +5,10 @@ Wants=network-online.target
 [Service]
 User=tproxy
 Group=tproxy
+SupplementaryGroups=tgmon
 LoadCredential=profiles.json:/etc/tproxy-%i/profiles.json
-ExecStart=/usr/local/bin/tproxy-server -config /etc/tproxy-%i/config.json
+ReadOnlyPaths=-/var/lib/tgproxy-monitor
+ExecStart=/usr/local/bin/tproxy-server -config /etc/tproxy-%i/config.json -access-file /var/lib/tgproxy-monitor/active
 Restart=on-failure
 RestartSec=3
 LimitNOFILE=65535

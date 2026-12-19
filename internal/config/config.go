@@ -127,6 +127,7 @@ type Config struct {
 	Timeouts         Timeouts  `json:"timeouts"`
 	Profiles         []Profile `json:"-"`
 	LegacyTokenDrain bool      `json:"-"`
+	AccessFile       *string   `json:"-"` // nil only when -access-file was omitted
 }
 
 type profileFile struct {

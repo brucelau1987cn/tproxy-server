@@ -20,6 +20,8 @@ import (
 func main() {
 	configPath := flag.String("config", "config.json", "path to server configuration")
 	profilesPath := flag.String("profiles-file", "", "override profiles file path")
+	var accessFile *string
+	flag.Func("access-file", "read active profile IDs from this file every 250ms", func(path string) error { accessFile = &path; return nil })
 	check := flag.Bool("check", false, "validate configuration and exit")
 	flag.Parse()
 
@@ -27,6 +29,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("configuration error: %v", err)
 	}
+	value.AccessFile = accessFile
 	value.LegacyTokenDrain = os.Getenv("TPROXY_LEGACY_TOKEN_DRAIN") == "1"
 	if err := session.ValidateBudget(value); err != nil {
 		log.Fatalf("configuration error: %v", err)

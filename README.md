@@ -4,7 +4,7 @@
 
 > **本 fork 新增**：Google Authenticator TOTP 管理面板、只读逐连接统计，以及 CDN 源站部署示例。详见 [`docs/ADMIN-CDN.md`](docs/ADMIN-CDN.md) 和 [`monitor/README.md`](monitor/README.md)。示例仅使用文档保留域名，不含线上密钥或数据库。
 >
-> 本 fork 保留 `K4NAgod/tproxy-server` v0.2.1（commit `63c9e9aa23996a0a9c49681afae2c598958b8f49`）的监听与可信代理配置，并加入本项目的遥测和运维代码。它不是未修改的上游版本。当前示例 CDN 回源仍经过 Caddy；动态 Key 管理功能尚未启用。
+> 本 fork 基于 `K4NAgod/tproxy-server` v0.2.1，并增加 Google Authenticator 管理面板、只读连接/流量遥测和固定池动态 Key 管理。它不是未修改的上游版本。CDN 示例仍经 Caddy 回源。
 
 `tproxy-server` 是 Telegram WEB Proxy 的服务端概念验证。Telegram 客户端保留标准 MTProxy 帧和加密，通过应用内 WebView 搬运代理连接；服务端 relay 负责复用逻辑流，并逐条连接本机的标准 MTProxy 后端。
 
@@ -67,7 +67,7 @@ fork 专用的 systemd、Caddy、TOTP 首次绑定、数据库迁移、CDN 缓�
 
 - 管理面板应只通过 HTTPS 对外提供；面板进程只监听 loopback。不要提交 TOTP 种子、恢复码、Cookie、认证数据库或 relay 密钥。
 - 连接明细是只读统计；会话不等于用户。若 CDN 转发链未验证，CDN 的回源 IP 不能标作真实用户 IP。
-- 当前 v0.2.1 relay 没有动态 Key 管理 API，默认部署不支持面板创建、停用或逐 Key 管理。
+- Relay 的可选 `-access-file` 门控与 loopback `/access-usage` 端点支持面板管理固定池（`k01`–`k15`）；每个 Key 必须先在 relay profile 与 MTProxy 后端配置一致。
 - 本项目是概念验证。单测和握手通过不代表所有网络、设备和文件传输场景均已验收。
 
 ## 许可证

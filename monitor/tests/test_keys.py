@@ -9,7 +9,7 @@ class KeyTest(unittest.TestCase):
         self.root=Path(self.temp.name)
         self.pool={'k01':secrets.token_hex(16),'k02':secrets.token_hex(16)}
         self.active=self.root/'active'
-        self.data={port:dict(instance=secrets.token_hex(16),items=[dict(id=i,enabled=i=='default',up=0,down=0,sessions=0) for i in ['default',*self.pool]]) for port in [8081,8083]}
+        self.data={port:dict(instance=secrets.token_hex(16),items=[dict(id=i,enabled=i=='default',up=0,down=0,sessions=0) for i in ['default',*self.pool]]) for port in [8086,8088]}
         self.service=self.start()
     def start(self):
         from keys import KeyStore
@@ -30,14 +30,14 @@ class KeyTest(unittest.TestCase):
         self.service.snapshot();self.service.change(dict(action='enable',id='k01',revision=2));self.assertEqual(self.active.read_text(),'k01\n')
 
     def test_persistence_and_partial(self):
-        self.data[8081]['items'][0].update(up=100,down=200,sessions=1)
+        self.data[8086]['items'][0].update(up=100,down=200,sessions=1)
         self.assertEqual(self.service.snapshot()['items'][0]['up'],100)
-        self.data[8081]['items'][0]['up']=106
+        self.data[8086]['items'][0]['up']=106
         self.assertEqual(self.start().snapshot()['items'][0]['up'],106)
-        self.data[8081]['instance']=secrets.token_hex(16)
-        self.data[8081]['items'][0].update(up=7,down=9,sessions=2)
+        self.data[8086]['instance']=secrets.token_hex(16)
+        self.data[8086]['items'][0].update(up=7,down=9,sessions=2)
         self.assertEqual(self.service.snapshot()['items'][0]['up'],113)
-        self.data[8083]['items'][0]['up']=-1
+        self.data[8088]['items'][0]['up']=-1
         d=self.service.snapshot()['items'][0]; self.assertFalse(d['synced']);self.assertIsNone(d['sessions']);self.assertIsNone(d['up']);self.assertEqual(d['direct'],2)
 
     def test_concurrent_create_and_protection(self):

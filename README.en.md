@@ -2,7 +2,7 @@
 
 > **Fork additions:** a Google Authenticator TOTP administration panel, read-only per-session connection telemetry, and separate direct/CDN deployment examples. See [`docs/ADMIN-CDN.md`](docs/ADMIN-CDN.md) and [`monitor/README.md`](monitor/README.md).
 >
-> This fork is based on `K4NAgod/tproxy-server` v0.2.1 (commit `63c9e9aa23996a0a9c49681afae2c598958b8f49`) and adds project-specific telemetry and operations code. It is not an unmodified upstream release. The example CDN origin still passes through Caddy; dynamic Key creation and revocation are not implemented.
+> This fork is based on `K4NAgod/tproxy-server` v0.2.1 and adds a Google Authenticator admin panel, read-only connection/traffic telemetry, and fixed-inventory dynamic Key management. It is not an unmodified upstream release. The example CDN origin still passes through Caddy.
 
 # tproxy-server
 

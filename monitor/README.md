@@ -10,9 +10,7 @@ resource/service status, per-session connection details and masked CSV export.
 Connection IDs are independent observation identifiers. Session IPs stay in memory.
 A session is not a person; CDN peers must not be presented as real client IPs.
 
-The deployed fork has no dynamic Key-management API. The Key button is disabled;
-retained legacy KeyStore code/tests are not enabled in the supplied service.
-No Key creation, disabling or per-Key accounting is promised.
+Dynamic Key management uses a fixed `k01`–`k15` inventory, a relay `-access-file` admission gate, and a loopback-only read-only `/access-usage` API. The monitor writes enabled IDs atomically and tracks per-profile traffic/session counts. Provision matching profiles and backend secrets before enabling any Key; see the deployment guide.
 
 See [deployment guide](../docs/ADMIN-CDN.md). Runtime state is not included.
 

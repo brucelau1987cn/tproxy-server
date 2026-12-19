@@ -19,10 +19,12 @@ Do not trust arbitrary headers or set `0.0.0.0/0` merely to show client addresse
 ## Source build and prerequisites
 
 Linux/systemd, Go 1.20+, Python 3.11+, Caddy, and an existing working local MTProxy
-are required. This is source/configuration delivery, not a bundled one-click
-installer or a prebuilt multi-Key backend. Multiple relay profiles require the
-backend to accept the corresponding secrets. Never copy production credentials
-into this repository.
+are required. The relay offers an optional `-access-file` gate for a fixed inventory
+of `default` plus `k01`–`k15`; `/access-usage` is read-only and served only on the
+loopback admin listener. The panel writes active IDs atomically; relay admission
+checks and revokes profiles within 250 ms. Backend secret provisioning remains
+separate and must be configured to accept each provisioned profile. Never copy
+production credentials into this repository.
 
 ```sh
 go test ./...
@@ -34,8 +36,14 @@ sudo install -m 0755 tproxy-server /usr/local/bin/tproxy-server
 
 Create unprivileged `tproxy` and `tgmon` system users if absent. Install runtime
 files from `monitor/` into `/opt/tgproxy-monitor` root-owned/readable. Create
-`/var/lib/tgproxy-monitor` as tgmon:tgmon 0700. Install monitor service from
-`deploy/admin/tgproxy-monitor.service`. Copy `monitor.env.example` to
+`/var/lib/tgproxy-monitor` as tgmon:tgmon 0750 (the relay's `tgmon` supplementary group needs read/traverse access). Install the monitor unit, granting
+its account read access only to the private Key inventory credential and write
+access to its state directory. Provide `/etc/tgproxy-monitor/inventory.json` as
+root-owned 0400 JSON mapping `k01`–`k15` to unique 32-character hex secrets; keep
+it out of the repository and backups without encryption. The monitor writes the
+initially empty `active` file atomically. Install relay template drop-ins with
+`-access-file /var/lib/tgproxy-monitor/active` and read-only access to that directory.
+Install monitor service from `deploy/admin/tgproxy-monitor.service`. Copy `monitor.env.example` to
 `/etc/tgproxy-monitor/auth.env`, root-owned 0600, and replace hostnames.
 
 The supplied relay template expects `tproxy-relay@direct.service` and
@@ -43,6 +51,9 @@ The supplied relay template expects `tproxy-relay@direct.service` and
 and CDN example configs into `/etc/tproxy-direct/config.json` and
 `/etc/tproxy-cdn/config.json`, respectively. Provision private `profiles.json`
 files (root 0400, loaded with systemd credentials) from `profiles.example.json`.
+For each relay, provision a separate full profile file containing `default` and
+all 15 inventory entries, using exactly the same secrets as the backend loader.
+Do not enable a profile unless its secret is loaded by the MTProxy backend.
 Provision each persistent 32-byte token key with `deploy/ensure-token-key.sh`;
 its containing directory must be traversable by tproxy, config root:tproxy 0640,
 and token key tproxy:tproxy 0400. Preserve token keys on upgrades.
