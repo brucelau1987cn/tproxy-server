@@ -1,0 +1,53 @@
+#keys-open { background:transparent; font-family:inherit; text-align:left }
+#keys-open:hover { background:var(--soft) }
+body:has(dialog[open]) { overflow:hidden }
+dialog:not([open]) { display:none }
+dialog {
+  background:var(--panel); color:var(--text); padding:0; border:1px solid var(--line);
+  border-radius:20px; width:min(460px,94vw); max-width:none; max-height:90vh; max-height:90dvh;
+  box-shadow:0 20px 70px #071b2233; font-size:14px; overscroll-behavior:contain;
+}
+dialog::backdrop { background:rgba(7,24,30,.46) }
+#keys-dialog { width:min(920px,95vw); container-type:inline-size }
+.keys-heading { display:flex; align-items:center; gap:10px; padding:16px 24px; position:sticky; top:0; z-index:1; background:var(--panel); border-bottom:1px solid var(--line) }
+.keys-heading h2 { margin-right:auto; font-size:19px; letter-spacing:0 }
+.close-dialog { padding:0; width:44px; border-color:transparent; color:var(--body) }
+.keys-body { padding:20px 24px; color:var(--body) }
+#keys-count { font-weight:600; color:var(--text) }
+#keys-status:not(:empty) { color:var(--amber); margin-block:12px }
+#keys-list { margin-top:14px; font-size:13px; font-variant-numeric:tabular-nums }
+.key-row { display:grid; grid-template-columns:minmax(0,1.55fr) 1fr 1fr 152px; gap:14px; align-items:center; border-top:1px solid var(--line); padding:18px 0; overflow-wrap:anywhere; line-height:1.8 }
+.key-row h3 { font-size:15px; margin:0; color:var(--text) }
+.key-row span { margin-right:10px; font-size:12px }
+.key-row .enabled { color:var(--teal) }
+.key-row .syncing { color:var(--amber) }
+.key-row small,.keys-note { display:block; color:var(--muted); font-size:12px }
+.keys-note { padding-top:16px; border-top:1px solid var(--line) }
+@container (max-width:740px) {
+  .keys-heading { padding:10px 14px; gap:6px }
+  .keys-body { padding:16px }
+  .key-row { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; align-items:start }
+  .key-row>div:first-child,.key-actions { grid-column:1/-1 }
+}
+dialog .button { font-size:13px; padding:9px 14px }
+dialog .primary { color:var(--on-teal); background:var(--teal); border-color:transparent; font-weight:600 }
+dialog .primary:enabled:hover { background:var(--hover) }
+dialog button:disabled { cursor:not-allowed }
+.key-label,.create-row,.key-actions,.copy-options { display:flex; align-items:center; gap:8px }
+.key-label { justify-content:space-between; font-weight:600 }
+.key-label #keys-count,#key-hint { color:var(--muted); font-size:12px; font-weight:400 }
+#key-name { min-width:0; flex:1; border-radius:8px; padding:8px 12px; min-height:44px; background:var(--panel); color:var(--text); border:1px solid var(--border); font-size:16px }
+.create-row { margin:8px 0 }
+#key-error:not(:empty) { color:var(--red); margin-top:8px }
+.key-actions .button { flex:1; padding-inline:10px }
+.key-actions [data-action="disable"] { color:var(--red) }
+.key-popup { padding:26px; overflow-wrap:anywhere }
+.key-popup h2 { font-size:18px }
+.key-popup p { color:var(--body); margin:10px 0 18px; font-size:13px }
+#key-secret { display:block; font-size:16px; background:var(--soft); padding:14px; border-radius:10px; user-select:all; word-break:break-all; text-align:center }
+.copy-options { margin-top:14px; flex-wrap:wrap }
+.copy-options button { flex:1 }
+#copy-status { min-height:22px; color:var(--teal) }
+#key-secret-close { width:100% }
+#key-disable-confirm { color:var(--red); background:var(--rose); border-color:currentColor }
+@media(max-width:480px){.key-popup{padding:20px}.copy-options button:first-child{flex-basis:100%}.copy-options button{padding-inline:6px}}

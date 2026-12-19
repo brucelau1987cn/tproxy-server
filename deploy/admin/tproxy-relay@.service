@@ -1,0 +1,21 @@
+[Unit]
+Description=Telegram WEB relay (%i)
+After=network-online.target mtproxy.service
+Wants=network-online.target
+[Service]
+User=tproxy
+Group=tproxy
+LoadCredential=profiles.json:/etc/tproxy-%i/profiles.json
+ExecStart=/usr/local/bin/tproxy-server -config /etc/tproxy-%i/config.json
+Restart=on-failure
+RestartSec=3
+LimitNOFILE=65535
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+RestrictAddressFamilies=AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+[Install]
+WantedBy=multi-user.target

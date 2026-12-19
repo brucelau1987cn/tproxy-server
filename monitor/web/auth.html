@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="referrer" content="no-referrer">
+  <script src="./theme.js"></script>
+  <link rel="stylesheet" href="./theme.css">
+  <title>TProxy · 安全验证</title>
+  <link rel="stylesheet" href="./auth.css">
+  <script src="./qr.js" defer></script>
+  <script src="./auth.js" defer></script>
+</head>
+<body>
+<header class="topbar"><div class="topbar-inner"><a class="brand" href="./" aria-label="TProxy 首页"><svg class="brand-mark" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="currentColor"/><path d="M10 10v16M26 10v16M10 20l16-5" stroke="var(--on-teal)" stroke-width="3.5" stroke-linecap="round"/></svg><strong>TProxy</strong></a><label class="theme-picker"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 4a8 8 0 0 1 0 16Z"/></svg><select id="theme-select" aria-label="外观主题"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label></div></header>
+<main id="main">
+  <section class="auth-panel" aria-labelledby="page-title">
+    <div class="title-row"><h1 id="page-title">验证身份</h1><svg class="shield" viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="m14 3 9 4v7c0 5-5 9-9 11-4-2-9-6-9-11V7l9-4Z" stroke="currentColor" stroke-width="1.5"/><path d="m10 14 3 3 6-7" stroke="currentColor" stroke-width="1.5"/></svg></div>
+    <p id="intro" class="intro">正在读取安全状态，请稍候。</p>
+    <p id="notice" class="notice" role="status" aria-live="polite">正在连接…</p>
+    <div id="error-box" class="error-box" role="alert" hidden><p id="error-message"></p><button type="button" id="retry-status" class="button secondary" hidden>重新连接</button></div>
+    <section id="authenticated-view" hidden><p class="setup-description">当前浏览器已通过验证。</p><button type="button" id="open-panel" class="button primary full">进入运行概览</button></section>
+    <section id="login-view" hidden>
+      <form id="login-form" method="post">
+        <label for="login-code">6 位动态验证码</label>
+        <p id="login-hint" class="hint">打开 Google Authenticator，输入当前验证码。</p>
+        <input id="login-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required aria-describedby="login-hint" placeholder="000000">
+        <button class="button primary full" type="submit">验证并登录</button>
+      </form>
+      <form id="recovery-form" method="post" hidden><label for="recovery-code">一次性恢复码</label><p id="recovery-hint" class="hint">输入绑定时保存的一个恢复码。每个恢复码仅能使用一次。</p><input id="recovery-code" name="recovery_code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="128" required aria-describedby="recovery-hint"><button type="submit" class="button primary full">使用恢复码验证</button></form>
+      <button type="button" id="toggle-recovery" class="text-button" aria-expanded="false" aria-controls="recovery-form">使用恢复码登录</button>
+    </section>
+    <section id="setup-view" hidden>
+      <ol class="steps" aria-label="绑定进度"><li id="step-one" aria-current="step"><span>1</span>添加验证器</li><li id="step-two"><span>2</span>验证并保存</li></ol>
+      <div id="setup-start"><p class="setup-description">为面板绑定 Google Authenticator，之后使用动态验证码登录。网关原有认证暂时保留，待你确认绑定后再移除。</p><button type="button" id="begin-setup" class="button primary full">开始绑定</button></div>
+      <div id="setup-pending" hidden>
+        <h2>在验证器中添加账号</h2><p class="hint">打开 Google Authenticator，点击「＋」→「扫描二维码」。请勿截图或分享二维码。</p>
+        <div id="qr-wrap" class="qr-wrap" role="img" aria-label="Google Authenticator 绑定二维码"></div>
+        <div class="manual-key"><button type="button" id="reveal-secret" class="button secondary" aria-expanded="false" aria-controls="secret-block">显示手动密钥</button><div id="secret-block" hidden><p class="hint">无法扫码时，在验证器中选择「输入设置密钥」，类型选「基于时间」。</p><code id="secret-value"></code><button type="button" id="copy-secret" class="button secondary">复制密钥</button><p id="copy-notice" class="hint" role="status"></p></div></div>
+        <form id="setup-form" method="post"><label for="setup-code">6 位绑定验证码</label><p id="setup-hint" class="hint">添加账号后，输入验证器中显示的当前验证码。</p><input id="setup-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required aria-describedby="setup-hint" placeholder="000000"><button type="submit" class="button primary full">确认绑定</button></form>
+        <button type="button" id="restart-setup" class="text-button">二维码已过期？重新开始绑定</button>
+      </div>
+    </section>
+    <section id="recovery-view" hidden aria-labelledby="recovery-title"><div class="success-label">绑定已确认</div><h2 id="recovery-title" tabindex="-1">保存恢复码</h2><p class="recovery-description">手机丢失或无法使用验证器时，可用恢复码登录。每个恢复码仅能使用一次，离开此页后不再显示。</p><pre id="recovery-codes" aria-label="一次性恢复码"></pre><button type="button" id="download-recovery" class="button secondary full">下载恢复码</button><p class="hint save-hint">请保存到密码管理器或其他安全位置，不要与他人分享。</p><button type="button" id="enter-panel" class="button primary full">已保存恢复码，进入面板</button></section>
+    <p class="security-note">验证码仅用于本次登录，请勿转发给他人。</p>
+  </section>
+  <noscript><p class="noscript">此页面需要 JavaScript 才能完成安全验证，请启用后刷新。</p></noscript>
+</main>
+</body>
+</html>

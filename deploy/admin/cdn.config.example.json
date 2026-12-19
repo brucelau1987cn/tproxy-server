@@ -1,0 +1,11 @@
+{
+  "public_hostname": "cdn.example.com",
+  "base_path": "",
+  "listen": "127.0.0.1:8087",
+  "admin_listen": "127.0.0.1:8088",
+  "trusted_proxies": [],
+  "public_dir": "/srv/tproxy-site",
+  "static_routes": "exact",
+  "profiles_file": "/run/credentials/tproxy-relay@cdn.service/profiles.json",
+  "token_key_file": "/etc/tproxy-cdn/token.key"
+}

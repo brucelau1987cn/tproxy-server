@@ -1,0 +1,30 @@
+[Unit]
+Description=TProxy monitor with Google Authenticator
+After=network-online.target
+Wants=network-online.target
+[Service]
+User=tgmon
+Group=tgmon
+WorkingDirectory=/opt/tgproxy-monitor
+EnvironmentFile=/etc/tgproxy-monitor/auth.env
+Environment=TGMON_DIRECT_SERVICE=tproxy-relay@direct
+Environment=TGMON_CDN_SERVICE=tproxy-relay@cdn
+ExecStart=/usr/bin/python3 /opt/tgproxy-monitor/monitor.py --state-dir /var/lib/tgproxy-monitor --port 8084
+Restart=on-failure
+RestartSec=3
+StateDirectory=tgproxy-monitor
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+IPAddressDeny=any
+IPAddressAllow=localhost
+MemoryMax=128M
+CPUQuota=20%
+TasksMax=32
+[Install]
+WantedBy=multi-user.target

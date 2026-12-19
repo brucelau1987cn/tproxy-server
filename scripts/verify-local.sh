@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$root"
+go test ./...
+go test -race ./...
+go vet ./...
+(cd monitor && PYTHONPATH=.:tests python3 -m unittest discover -s tests -v)
+for file in monitor/web/*.js; do node --check "$file"; done

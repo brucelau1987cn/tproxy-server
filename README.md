@@ -1,3 +1,5 @@
+> **本 fork 增强**：Google Authenticator 管理面板、双域名 `/admin/`、CDN HTTP 回源配置、逐连接只读统计。见 [部署说明](docs/ADMIN-CDN.md) 和 [面板说明](monitor/README.md)。配置仅使用示例域名；不包含线上密钥和数据库。当前配置仍保留 Caddy；Key 动态创建/停用未启用。
+
 # tproxy-server
 
 `tproxy-server` is the hosted half of a proof-of-concept WEB proxy type for
@@ -268,7 +270,7 @@ then stalls forever with no error on any layer. `install.sh` detects NAT and set
 
 ```bash
 # in /etc/mtproxy/mtproxy.env
-MTPROXY_NAT_ARGS=--nat-info 10.0.0.5:203.0.113.7
+MTPROXY_NAT_ARGS=--nat-info 192.0.2.10:203.0.113.7
 ```
 
 From your own computer, verify the site and certificate:

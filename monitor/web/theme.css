@@ -1,0 +1,61 @@
+/* Shared semantic colors. theme.js resolves the system preference before paint. */
+:root {
+  --frame: 1200px;
+  --gutter: clamp(12px, 3.5%, 44px);
+  --canvas: #eef4f5;
+  --haze: #d6ede9;
+  --ink: #112a35;
+  --elevation: 0 1px 2px #12354108, 0 9px 28px -16px #11394b2b;
+}
+:root[data-theme="dark"] {
+  --canvas:#08131b;
+  --haze:#10302e;
+  --ink:#f0f9f9;
+  --elevation:0 1px 0 #ffffff05 inset, 0 10px 32px -18px #0009;
+}
+html:root {
+  --bg:var(--canvas); --text:var(--ink); --shadow:var(--elevation);
+  font-variant-numeric:tabular-nums;
+}
+body > header.topbar {
+  width:calc(100% - 2 * var(--gutter)); max-width:var(--frame); margin-inline:auto;
+  background:var(--panel); border:1px solid var(--line); border-radius:18px;
+  box-shadow:var(--shadow);
+}
+body .topbar .topbar-inner { padding-inline:clamp(10px, 1.6%, 20px); min-height:64px; gap:10px }
+body .topbar .brand { flex:none }
+body .topbar .brand strong { color:var(--ink) }
+body .theme-picker #theme-select { background:var(--soft); border-color:var(--line) }
+body .theme-picker #theme-select:hover { border-color:var(--border) }
+@media (prefers-reduced-motion:no-preference) {
+  button, .nav-link, select { transition:background-color .15s, color .15s, border-color .15s, box-shadow .15s }
+}
+:root {
+  color-scheme: light;
+  --bg:#f5f8f7; --panel:#fff; --soft:#f1f5f5; --line:#dfe8e6; --border:#c9d8d6;
+  --text:#142e32; --body:#39565c; --muted:#587075;
+  --teal:#00786c; --on-teal:#fff; --hover:#006257; --mint:#def4ee;
+  --blue:#375fc0; --sky:#eaf1ff; --amber:#854a06; --sand:#fff4df;
+  --red:#ae323c; --rose:#fff0ed; --shadow:0 3px 12px #183d3206,0 1px 2px #183d3205;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg:#0a151b; --panel:#101f26; --soft:#172a32; --line:#233941; --border:#395158;
+  --text:#eef8f7; --body:#c2d6d9; --muted:#9bb4b8;
+  --teal:#60e1c9; --on-teal:#082820; --hover:#85eddb; --mint:#143c39;
+  --blue:#91b8ff; --sky:#1b324d; --amber:#f5c179; --sand:#382b1a;
+  --red:#ffa6a7; --rose:#3c2029; --shadow:none;
+}
+.icon { display:block; flex:none; width:19px; height:19px; stroke:currentColor; stroke-width:1.75; fill:none; stroke-linecap:round; stroke-linejoin:round }
+.brand .brand-mark { width:34px; height:34px; color:var(--teal) }
+.topbar .brand { gap:10px; min-height:44px }
+.topbar .brand strong { font:bold 22px/1.2 system-ui,sans-serif; letter-spacing:-.04em }
+.theme-picker { display:flex; align-items:center; position:relative; color:var(--body); font-weight:400 }
+.theme-picker svg { position:absolute; left:10px; pointer-events:none }
+.theme-picker path { fill:currentColor; fill-rule:evenodd }
+.theme-picker #theme-select { appearance:none; cursor:pointer; font:inherit; font-size:13px; color:inherit; background:transparent; border:1px solid transparent; border-radius:9px; min-height:44px; padding:6px 27px 6px 36px }
+.theme-picker::after { content:''; position:absolute; right:12px; width:6px; height:6px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:translateY(-2px) rotate(45deg); pointer-events:none }
+.theme-picker #theme-select:hover { background:var(--soft) }
+.theme-picker select:focus-visible { outline:2px solid var(--teal); outline-offset:1px }
+.theme-picker option { background:var(--panel); color:var(--text) }
+@media(max-width:480px){.brand .brand-mark{width:29px;height:29px}.topbar .brand strong{font-size:19px}.topbar .brand{gap:7px}}

@@ -6,3 +6,24 @@
 /*.test
 /*.prof
 .DS_Store
+
+# Runtime credentials and local operator state
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+*.db
+*.snapshot
+*.key
+*.pem
+*.env
+.env
+profiles.json
+accounts/
+state/
+backups/
+__pycache__/
+*.pyc
+node_modules/
+playwright-report/
+test-results/

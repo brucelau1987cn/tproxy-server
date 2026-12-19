@@ -3,13 +3,16 @@ package session
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/binary"
+	"encoding/hex"
 	"errors"
 	"io"
 	"math"
 	"net"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/telegramdesktop/tproxy-server/internal/config"
@@ -100,12 +103,16 @@ func newCarrierLane() *carrierLane {
 }
 
 type Session struct {
-	profile  *config.Profile
-	clientIP string
-	limits   config.Limits
-	timeouts config.Timeouts
-	budget   func(int, int, pendingClass) bool
-	carrier  config.CarrierMode
+	bytesUp       atomic.Uint64
+	bytesDown     atomic.Uint64
+	observationID string
+	createdAt     time.Time
+	profile       *config.Profile
+	clientIP      string
+	limits        config.Limits
+	timeouts      config.Timeouts
+	budget        func(int, int, pendingClass) bool
+	carrier       config.CarrierMode
 
 	mu                    sync.Mutex
 	streams               map[uint32]*streamState
@@ -146,7 +153,14 @@ type Session struct {
 
 func newSession(options sessionOptions) *Session {
 	carrier := options.profile.CarrierMode.WithDefault()
+	var identity [16]byte
+	if _, err := rand.Read(identity[:]); err != nil {
+		panic("session identity entropy unavailable")
+	}
+	now := time.Now()
 	result := &Session{
+		observationID:         hex.EncodeToString(identity[:]),
+		createdAt:             now,
 		profile:               options.profile,
 		clientIP:              options.clientIP,
 		limits:                options.limits,
@@ -156,7 +170,7 @@ func newSession(options sessionOptions) *Session {
 		streams:               make(map[uint32]*streamState),
 		closedStreams:         make(map[uint32]struct{}),
 		pendingWindows:        make(map[uint32]int),
-		lastActivity:          time.Now(),
+		lastActivity:          now,
 		notify:                make(chan struct{}, 1),
 		budgetNotify:          make(chan struct{}),
 		done:                  make(chan struct{}),
@@ -166,8 +180,18 @@ func newSession(options sessionOptions) *Session {
 		onBackendDialFinished: options.onBackendDialFinished,
 		onStreamFinished:      options.onStreamFinished,
 		onStreamRejected:      options.onStreamRejected,
-		onUp:                  options.onUp,
-		onDown:                options.onDown,
+	}
+	result.onUp = func(count int) {
+		result.bytesUp.Add(uint64(count))
+		if options.onUp != nil {
+			options.onUp(count)
+		}
+	}
+	result.onDown = func(count int) {
+		result.bytesDown.Add(uint64(count))
+		if options.onDown != nil {
+			options.onDown(count)
+		}
 	}
 	if carrier == config.CarrierHTTPSLanes {
 		result.carrierLanes[0] = newCarrierLane()

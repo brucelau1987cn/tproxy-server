@@ -1,0 +1,43 @@
+{
+    email {$ACME_EMAIL}
+    admin off
+}
+
+direct.example.com {
+    @bare path /admin
+    redir @bare /admin/ 308
+    @panel path /admin/*
+    handle @panel {
+        reverse_proxy 127.0.0.1:8084 {
+            header_up -X-Monitor-Setup
+        }
+    }
+    handle {
+        reverse_proxy 127.0.0.1:8085 {
+            transport http {
+                response_header_timeout 40s
+            }
+        }
+    }
+}
+
+# CDN must terminate public HTTPS and send HTTP with Host: cdn.example.com.
+# Restrict the origin to documented provider IP ranges or an authenticated tunnel.
+http://cdn.example.com {
+    header Cache-Control no-store
+    @bare path /admin
+    redir @bare /admin/ 308
+    @panel path /admin/*
+    handle @panel {
+        reverse_proxy 127.0.0.1:8084 {
+            header_up -X-Monitor-Setup
+        }
+    }
+    handle {
+        reverse_proxy 127.0.0.1:8087 {
+            transport http {
+                response_header_timeout 40s
+            }
+        }
+    }
+}
